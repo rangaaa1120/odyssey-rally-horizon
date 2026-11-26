@@ -124,13 +124,14 @@ export class RallyAudio {
     // multiple physics steps/render calls that share the same audio clock quantum.
     if(t-this.lastToneUpdate<1/90)return
     this.lastToneUpdate=t
+    const overrun=(1-runningLoad)*limit((speed-5)/18,0,1)*norm
     const cycle=crank?4.5+Math.sin(t*21)*.65:Math.max(5,rpm/120)*p.tone
     smooth(v.exhaust.frequency,cycle,t,.027)
     smooth(v.intake.frequency,Math.max(22,rpm/60*p.intakeOrder*p.tone),t,.029)
     smooth(v.rumble.frequency,limit(rpm/120,23,95),t,.06)
     const idleFlutter=1+Math.sin(t*17)*p.flutter*(1-norm)*.32
-    smooth(v.exhaustLayer.gain.gain,audible?(crank?.055:(.105+runningLoad*.105+norm*.026)*idleFlutter):0,t,.04)
-    smooth(v.exhaustLayer.filter.frequency,crank?260:390+p.brightness*(350+norm*1600+runningLoad*800),t,.055)
+    smooth(v.exhaustLayer.gain.gain,audible?(crank?.055:(.105+runningLoad*.105+norm*.026+overrun*.028)*idleFlutter):0,t,.04)
+    smooth(v.exhaustLayer.filter.frequency,crank?260:390+p.brightness*(350+norm*1600+runningLoad*800-overrun*650),t,.055)
     smooth(v.intakeLayer.filter.frequency,650+norm*2400+runningLoad*550,t,.07)
     smooth(v.intakeLayer.gain.gain,audible&&!crank?(.012+runningLoad*.038+norm*.02)*p.intake:0,t,.06)
     smooth(v.rumbleGain.gain,audible?(.014+runningLoad*.017)*(1-norm*.5)*p.rumble:0,t,.065)
@@ -141,7 +142,7 @@ export class RallyAudio {
     if(v.tire&&v.wind&&v.rain&&v.squeal&&v.squealGain){
       const surface=details?.surface??'gravel',tarmac=surface==='tarmac',mud=surface==='mud',sand=surface==='sand'
       const rolling=grounded?limit(speed/28,0,1):0,slide=grounded?limit((slip-.06)*1.9,0,1):0
-      smooth(v.tire.filter.frequency,tarmac?1050:mud?430:sand?700:1800,t,.12)
+      smooth(v.tire.filter.frequency,mud?430:(tarmac?1050:sand?700:1550)+rolling*(tarmac?200:600)+slide*160,t,.12)
       smooth(v.tire.gain.gain,rolling*(tarmac?.014:mud?.048:sand?.043:.053)+slide*(tarmac?.014:.035),t,.055)
       smooth(v.squeal.frequency,520+slide*520+Math.sin(t*13)*17,t,.045)
       smooth(v.squealGain.gain,tarmac?slide*rolling*.055:slide*rolling*.006,t,.055)

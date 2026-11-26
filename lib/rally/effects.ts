@@ -17,6 +17,7 @@ export class RallyEffects {
   private velocity: Float32Array
   private cursor=0
   private markCursor=0
+  private exhaustArmed=false
   private emission=0
   private markDistance=0
   private elapsed=0
@@ -64,7 +65,7 @@ export class RallyEffects {
       this.weather.frustumCulled=false;this.group.add(this.weather)
     }
   }
-  reset(){this.life.fill(0);this.positions.fill(-10000);this.dummy.scale.setScalar(0);this.dummy.updateMatrix();for(let i=0;i<this.marks.count;i++)this.marks.setMatrixAt(i,this.dummy.matrix);this.marks.instanceMatrix.needsUpdate=true;this.emission=0;this.markDistance=0}
+  reset(){this.exhaustArmed=false;this.life.fill(0);this.positions.fill(-10000);this.dummy.scale.setScalar(0);this.dummy.updateMatrix();for(let i=0;i<this.marks.count;i++)this.marks.setMatrixAt(i,this.dummy.matrix);this.marks.instanceMatrix.needsUpdate=true;this.emission=0;this.markDistance=0}
   update(s:CarState,dt:number,braking:boolean){
     if(dt<=0)return
     if(this.puddles&&this.stage.openWorld&&(s.x-this.puddleCenter.x)**2+(s.z-this.puddleCenter.y)**2>75**2)this.placeOpenWorldPuddles(s.x,s.z)
@@ -79,6 +80,17 @@ export class RallyEffects {
       this.velocity[j]=sin*(2+speed*.1)+(Math.random()-.5)*2;this.velocity[j+1]=wet?2.5:.7;this.velocity[j+2]=cos*(2+speed*.1)
       this.colors[j]=this.tint.r;this.colors[j+1]=this.tint.g;this.colors[j+2]=this.tint.b
       this.life[i]=1
+    }
+    // One short overrun puff uses the existing particle pool and its draw call.
+    if(s.throttle>.65&&s.rpm>3200)this.exhaustArmed=true
+    if(s.throttle<.23&&this.exhaustArmed){
+      this.exhaustArmed=false
+      if(speed>7&&s.rpm>2500){
+        const i=this.cursor++%this.life.length,j=i*3
+        this.positions[j]=s.x+sin*1.95+cos*.46;this.positions[j+1]=s.y+.4;this.positions[j+2]=s.z+cos*1.95-sin*.46
+        this.velocity[j]=sin*2;this.velocity[j+1]=.8;this.velocity[j+2]=cos*2
+        this.colors[j]=.58;this.colors[j+1]=.55;this.colors[j+2]=.50;this.life[i]=.32
+      }
     }
     const dustDrag=Math.exp(-dt*1.6)
     for(let i=0;i<this.life.length;i++){
