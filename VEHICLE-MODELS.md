@@ -1,0 +1,13 @@
+# Vehicle model overhaul
+
+All shipped vehicle geometry in this pass is original code-authored mesh work, not imported real-car models or game-ripped assets. The existing 16 vehicle IDs, saved selections, handling data and network protocol are retained. Named real vehicles in the brief were category/proportion references only; no manufacturer logos or protected liveries were added.
+
+Existing assets were searched for GLB/glTF/OBJ/FBX models; none were present. Licensed sources reviewed before authoring were [Kenney Car Kit](https://kenney.nl/assets/car-kit) and [Quaternius Cars Pack](https://quaternius.com/packs/cars.html), both described by their creators as CC0. These simple general-purpose packs were not imported: the project needs matching rally families, articulated wheels and its existing cockpit/appearance contract. No third-party mesh or texture licence is required for the new custom geometry. Existing project assets retain their existing provenance.
+
+`body-shells.ts` holds the original per-vehicle proportions. `sculpted-body.ts` and `body-surfaces.ts` build crowned body panels, open wheel arches, shaped bumper housings, separate curved glazing, window frames, door/bonnet seams, mirrors, lamps, intakes, roof spoilers/wings, truck bed and utility equipment. Spec 01 is a balanced rally sedan; Vortex a sharper sedan; Falcon a modern hatch; Swift a compact heritage hatch; Strada a taller box hatch; Raven a rear-cabin GT; Ridgeback a raid pickup; Terra/Overland squared utility vehicles; Apex an original low-canopy prototype. The remaining cars retain their independently authored proportions.
+
+Wheel profiles, tire tread, alloy inserts and brake hardware share the existing steering/suspension hierarchy. Wheelbase scaling no longer stretches tires into ellipses. Exterior cabin silhouettes are deliberately lightweight; the driver cameras retain the separate opaque, animated cockpit with live dashboard instruments.
+
+The main menu, garage, lobby, player, AI and LAN cars use the shared `buildCar` builder. No separate replacement vehicles or physics controller were introduced. Static mesh batching remains active. Preview reflections are generated once per renderer, not every frame.
+
+Checks: `npx tsx scripts/verify-vehicle-models.ts`, `npx tsx scripts/verify-garage.ts`, `npx tsx scripts/verify-prompt11.ts`, `npx tsx scripts/verify-release.ts`, and the production/Android builds. The model check verifies finite geometry, unique bodies, real arch openings, unchanged wheel pivots, circular tires and a capped exterior render budget. Physical mid-range Android frame rates still require device testing.

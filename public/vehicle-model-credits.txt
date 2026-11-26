@@ -1,0 +1,78 @@
+ODYSSEY: RALLY HORIZON — IMPORTED VEHICLE ASSETS
+1 November 2026
+
+All listed exterior and wheel assets: CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Cosmo — Low Poly Cars (FREE version)
+https://cosmo-art.itch.io/low-poly-cars
+License evidence: asset-sources/vehicles/cosmo/lowpoly_cars_free/License.txt
+
+Quaternius — Realistic Car Pack, Nov 2018
+https://quaternius.itch.io/lowpoly-cars
+License evidence: asset-sources/vehicles/quaternius/Realistic Car Pack - Nov 2018/License.txt
+
+Raphael Goncalves / Rgsdev — Free Low Poly Vehicles Pack
+https://opengameart.org/content/free-low-poly-vehicles-pack
+License evidence: asset-sources/vehicles/rgsdev/Free Low Poly Vehicles Pack by Rgsdev/License.txt
+
+Quaternius — Pickup Truck
+https://poly.pizza/m/qn4grQgHm8
+License evidence: asset-sources/vehicles/pickup-page.html
+
+Roster (vehicle IDs and gameplay data remain unchanged):
+spec-01 — asset-sources/vehicles/cosmo/lowpoly_cars_free/GLTF/rally.glb
+swift-02 — asset-sources/vehicles/quaternius/Realistic Car Pack - Nov 2018/OBJ/NormalCar2.obj
+rover-03 — asset-sources/vehicles/quaternius/Realistic Car Pack - Nov 2018/OBJ/SUV.obj
+apex-04 — asset-sources/vehicles/cosmo/lowpoly_cars_free/GLTF/ghini.glb
+falcon-rs4 — asset-sources/vehicles/rgsdev/Free Low Poly Vehicles Pack by Rgsdev/Hatchback/Hatchback.fbx
+vortex-xr — asset-sources/vehicles/quaternius/Realistic Car Pack - Nov 2018/OBJ/NormalCar1.obj
+strada-hf — asset-sources/vehicles/rgsdev/Free Low Poly Vehicles Pack by Rgsdev/Sedan/Sedan.fbx
+auron-qr — asset-sources/vehicles/cosmo/lowpoly_cars_free/GLTF/kamaro.glb
+raven-911r — asset-sources/vehicles/quaternius/Realistic Car Pack - Nov 2018/OBJ/SportsCar.obj
+kairo-gt — asset-sources/vehicles/cosmo/lowpoly_cars_free/GLTF/italia.glb
+titan-grx — asset-sources/vehicles/quaternius/Realistic Car Pack - Nov 2018/OBJ/SportsCar2.obj
+raptor-gt — asset-sources/vehicles/cosmo/lowpoly_cars_free/GLTF/fenyr.glb
+atlas-x4 — asset-sources/vehicles/rgsdev/Free Low Poly Vehicles Pack by Rgsdev/Pickup/Pickup.fbx
+terra-4x — asset-sources/vehicles/cosmo/lowpoly_cars_free/GLTF/jeep.glb
+ridgeback-x — asset-sources/vehicles/quaternius-pickup.glb
+overland-80 — asset-sources/vehicles/rgsdev/Free Low Poly Vehicles Pack by Rgsdev/SUV/SUV.fbx
+
+Imported geometry was converted offline from the original OBJ, FBX and GLB files, preserving authored surfaces and normals. Palette colors were baked into material groups. Each model was fitted to the existing physical wheelbase, track and radius. Existing cockpit components were fitted to measured cabin glass; the imported body supplies the opaque roof and pillars. Existing wheel animation and customization remain in the common car factory. Assets are bundled locally; no runtime asset downloads.
+
+Source archives and original licenses are retained in asset-sources/vehicles. Kenney Car Kit was evaluated but not used; its toy proportions did not fit this roster. The original ODYSSEY cockpit, graphics and gameplay code remain separate from the external CC0 models.
+
+Polyfork Catalog additional exterior models (bundled 13 November 2026)
+Free model meshes licensed CC BY 4.0; attribution/source pages:
+Compact Hatchback — https://polyfork.dev/asset/compact-hatchback-386417
+GT3 Gymkhana Car — https://polyfork.dev/asset/model-of-a-gt3-32b70d
+Family Crossover SUV — https://polyfork.dev/asset/family-crossover-suv-42027f
+Hatchback-80s — https://polyfork.dev/asset/hatchback-80s-e95554
+Boxy-sedan-70s — https://polyfork.dev/asset/boxy-sedan-70s-7d55f7
+Wedge-coupe-80s — https://polyfork.dev/asset/wedge-coupe-80s-9f8b5e
+Scout Jeep — https://polyfork.dev/asset/scout-jeep-c02efe
+Ranger Pickup Truck — https://polyfork.dev/asset/ranger-pickup-truck-97057d
+Station-wagon-70s — https://polyfork.dev/asset/station-wagon-70s-11d67b
+Muscle-car-60s — https://polyfork.dev/asset/muscle-car-60s-524d46
+License: https://polyfork.dev/licensing
+Catalog terms: https://github.com/lucas-martinic/polyfork-catalog/blob/main/LICENSE.md
+Polyfork GLB wheel meshes are not used in gameplay; their body meshes are loaded at runtime. Existing ODYSSEY wheel, steering and suspension pivots remain active.
+
+Polyfork environment meshes (bundled 14–15 November 2026)
+All meshes below are by Polyfork / Lucas Martinic and are included under CC BY 4.0. The meshes are resized, rotated and placed in ODYSSEY's existing stages. They are locally bundled; no runtime network access is used.
+Alpine Chalet — https://polyfork.dev/asset/alpine-chalet-47d59e
+Adobe Colonial Farmhouse — https://polyfork.dev/asset/adobe-colonial-farmhouse-cf13d8
+Young Pine — https://polyfork.dev/asset/young-pine-0d7695
+Wooden Fence Section — https://polyfork.dev/asset/wooden-fence-section-5f04b7
+Spectator — https://polyfork.dev/asset/spectator-d086fe
+Maple Tree — https://polyfork.dev/asset/maple-tree-65fa12
+Tall Pine Tree — https://polyfork.dev/asset/tall-pine-tree-ab4108
+Log Cabin — https://polyfork.dev/asset/log-cabin-4fac3b
+Round Bush — https://polyfork.dev/asset/round-bush-cd2ac0
+Fallen Log — https://polyfork.dev/asset/fallen-log-1685fb
+Medium Rock — https://polyfork.dev/asset/medium-rock-e08405
+Tamarisk Bush — https://polyfork.dev/asset/tamarisk-bush-ba4337
+Trail Signpost — https://polyfork.dev/asset/trail-signpost-bd29a7
+Street Sign Post — https://polyfork.dev/asset/street-sign-post-c621b4
+Creosote Bush — https://polyfork.dev/asset/creosote-bush-5b17d5
+License — https://creativecommons.org/licenses/by/4.0/ (CC BY 4.0); Polyfork catalog license details: https://polyfork.dev/licensing

@@ -1,0 +1,19 @@
+# ODYSSEY — LAN rally
+
+1. Connect every device to the same trusted Wi-Fi or mobile hotspot. The hotspot must permit traffic between clients; guest Wi-Fi / AP isolation can block it.
+2. On one Windows PC, extract the Windows package and double-click `Start-LAN-Server.cmd` (uses the included runtime). Alternatively, with Node.js 20+ installed, run `node lan-server/server.cjs` from the game folder. From inside the standalone LAN-server folder, use `node server.cjs`. Keep it running. No public server or account is used.
+3. The server prints its LAN IPv4 addresses, port (default 37848), and a random room code. If Windows asks about network access, allow the server on your **private network only**. Do not open a router port or expose this server to the internet.
+4. Open the game → Multiplayer. Enter your name, the server PC's private IPv4 address, port, and room code. First player chooses HOST RACE; other players choose JOIN RACE. Host/Join does not automatically launch a server. Android cannot host the Node process, but an Android player can control the lobby hosted on a PC.
+5. Select stage/weather/time/optional server AI, then all players Ready Up. Stage changes clear readiness. At least two humans are required, maximum four. Host starts; the countdown waits for every game instance to load (45-second timeout).
+6. Drive with your existing garage car, upgrades and setup. Server AI uses stock cars. Human and AI cars are visible and **non-contact**; scenery collisions are unchanged. Names, positions and gaps at the last shared checkpoint appear in the standings.
+7. Server validates ordered gate crossings and records server-clock finish times. When every human finishes/DNFs, results appear. Otherwise the event ends two minutes after the first finisher or after 30 minutes. Host can rematch from results. LAN races never write single-player progression or replace its active run.
+
+Connection interruption freezes local driving while reconnecting for up to 15 seconds. A successful reconnect recovers to the last server-validated checkpoint; the clock keeps running. Longer disconnects during a race become DNF. While loading, drivers who leave or exceed the reconnect window are removed; the remaining loaded drivers can start, or return to the lobby if fewer than two remain. Local pause/backgrounding does not pause the shared clock. Keep the game foregrounded on phones. A disconnected host is replaced by a connected driver after the grace period; server AI continues independently.
+
+Optional server flags: `--port 37848 --bind 0.0.0.0 --pin YOUR_ROOM_CODE`. Environment variables: ODYSSEY_LAN_PORT and ODYSSEY_LAN_PIN. A new random code is recommended per session. Stop with Ctrl+C. No automatic discovery is required; enter the displayed address manually. `localhost` only works when game and server run on the same PC.
+
+Android keeps the existing HTTPS app origin/save storage. The APK permits cleartext and mixed content specifically to support the LAN client's private-address WebSocket connection. The UI only accepts private IPv4/loopback addresses. Traffic and room codes are **not encrypted**; use trusted networks only. Browsers hosted on public HTTPS sites may block ws://; use the Windows app, Android app, or local HTTP development preview. This is not internet multiplayer or hardened anti-cheat: human vehicle simulation remains client-authoritative, while lobby, starts, gate validation, time, results and AI are server-authoritative. Movement sanity limits reject obvious jumps but are not anti-cheat.
+
+Developer build: `npm run lan:build` produces a self-contained server folder with the ws dependency (Node runtime required when not using the Windows package launcher). Protocol tests: `npm run test:lan`. Handling tests: `npm run test:handling`.
+
+Implementation references: [ws server/heartbeat documentation](https://github.com/websockets/ws), [Capacitor configuration](https://capacitorjs.com/docs/config).

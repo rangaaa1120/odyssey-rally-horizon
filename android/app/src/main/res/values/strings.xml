@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Odyssey Rally Horizon</string>
+    <string name="title_activity_main">Odyssey Rally Horizon</string>
+    <string name="package_name">com.odyssey.rallyhorizon</string>
+    <string name="custom_url_scheme">com.odyssey.rallyhorizon</string>
+</resources>
