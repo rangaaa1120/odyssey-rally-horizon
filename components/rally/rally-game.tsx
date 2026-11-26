@@ -14,7 +14,7 @@ import {AudioFeedback,useAudioController} from './audio-controller'
 import {OPEN_WORLD_STAGE,cleanExploration,WORLD_LOCATIONS,type ExplorationSave} from '@/lib/rally/open-world-data'
 
 const Multiplayer=dynamic(()=>import('./multiplayer').then(m=>m.Multiplayer),{ssr:false})
-const RaceView = dynamic(() => import('./race-view').then(module => module.RaceView), { ssr: false, loading: () => <div className="stage-loading"><span className="speed-mark"><i /><i /><i /></span><h2>FINDING YOUR HORIZON</h2><p>Preparing your stage…</p></div> })
+const RaceView = dynamic(() => import('./race-view').then(module => module.RaceView), { ssr: false, loading: () => <div className="stage-loading" role="status"><span className="speed-mark"><i /><i /><i /></span><h2>FINDING YOUR HORIZON</h2><p>Preparing your stage…</p></div> })
 
 export function RallyGame() {
   const [multiplayer,setMultiplayer]=useState(false)
@@ -134,7 +134,7 @@ export function RallyGame() {
   // Mutation handlers already persist once, including autosave and finish.
   // Avoid repeating synchronous storage serialization after every save state render.
 
-  if (!ready) return <div className="stage-loading"><h2>ODYSSEY</h2><p>Getting your rally ready…</p></div>
+  if (!ready) return <div className="stage-loading" role="status"><h2>ODYSSEY</h2><p>Getting your rally ready…</p></div>
   if(multiplayer)return <><Multiplayer save={save} onBack={()=>setMultiplayer(false)}/>{audioFeedback}</>
   if(opening)return <><Opening onDone={closeOpening}/>{audioFeedback}</>
   if(storyMode==='intro')return <><StoryIntro step={save.campaign.introStep} reducedMotion={save.settings.reducedMotion} onNext={advanceStory} onSkip={()=>commit({...save,campaign:{...save.campaign,started:true,introStep:4}})} onBack={()=>setStoryMode(null)}/>{audioFeedback}</>
