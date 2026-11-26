@@ -5,7 +5,7 @@ fs.mkdirSync(report,{recursive:true})
 app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'odyssey-export-check-')))
 app.commandLine.appendSwitch('disable-background-timer-throttling');app.commandLine.appendSwitch('disable-renderer-backgrounding')
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],missing=[];let server,win
-const timeout=setTimeout(()=>{console.error('Production UI timeout');app.exit(2)},120000)
+const timeout=setTimeout(()=>{console.error('Production UI timeout');app.exit(2)},process.env.ODYSSEY_TEST_ROSTER?900000:120000)
 app.whenReady().then(async()=>{
  try{
   server=http.createServer((req,res)=>{
@@ -25,6 +25,53 @@ app.whenReady().then(async()=>{
   await wait("document.querySelector('.odyssey-opening')||document.querySelector('.main-menu')",'opening')
   if(await js("!!document.querySelector('.odyssey-opening')"))await button('SKIP INTRO')
   await wait("!!document.querySelector('.main-menu canvas')",'production menu');await shot('production-menu')
+
+  for(const [label,selector] of [['STAGES','.campaign-stage-list'],['QUICK RALLY','.stage-grid'],['SETTINGS','#touch-size'],['CREDITS','.credits-block']]){
+    await button(label);await wait(`!!document.querySelector(${JSON.stringify(selector)})`,label);await click('[aria-label="Close panel"]')
+  }
+  await button('MULTIPLAYER');await wait("!!document.querySelector('.lan-panel')",'LAN menu');await button('BACK TO MENU')
+  const rosterResults=[]
+  if(process.env.ODYSSEY_TEST_ROSTER){
+    const ids=['spec-01','swift-02','rover-03','apex-04','falcon-rs4','vortex-xr','strada-hf','auron-qr','raven-911r','kairo-gt','titan-grx','raptor-gt','atlas-x4','terra-4x','ridgeback-x','overland-80']
+    const polyfork=new Set(['swift-02','apex-04','terra-4x','strada-hf','auron-qr','kairo-gt','overland-80','ridgeback-x','vortex-xr','titan-grx'])
+    await js(`{let save=JSON.parse(localStorage.getItem('odyssey-rally-v1'))||{};save.unlockedVehicles=${JSON.stringify(ids)};save.settings={...save.settings,quality:'low',muted:true};localStorage.setItem('odyssey-rally-v1',JSON.stringify(save))}`)
+    // Observe the scene actually drawn on each canvas through Three's own inspector hook.
+    await win.loadURL(win.webContents.getURL())
+    await wait("document.querySelector('.odyssey-opening,.main-menu')",'relaunch')
+    if(await js("!!document.querySelector('.odyssey-opening')"))await button('SKIP INTRO')
+    await js(`window.__raceScenes=new WeakMap();window.__THREE_DEVTOOLS__=new EventTarget();window.__THREE_DEVTOOLS__.addEventListener('observe',({detail:r})=>{if(!r.domElement||!r.render)return;const render=r.render;r.render=function(scene,...args){window.__raceScenes.set(r.domElement,scene);return render.call(this,scene,...args)}})`)
+    const checkBody=async(selector,id)=>{
+      const expression=`(()=>{const scene=window.__raceScenes.get(document.querySelector(${JSON.stringify(selector)}));if(!scene)return false;const a=scene.getObjectByName('active-polyfork-visual:'+ ${JSON.stringify(id)}),f=scene.getObjectByName('procedural-fallback:'+ ${JSON.stringify(id)});return !!a&&!!f&&a.visible===${polyfork.has(id)}&&f.visible===${!polyfork.has(id)}&&a.children.length===${Number(polyfork.has(id))}})()`
+      await wait(expression,selector+' selected body '+id)
+    }
+    for(const id of ids){
+      await button('GARAGE');await wait("!!document.querySelector('.roster-strip button')",'roster')
+      const buttons=await js("document.querySelectorAll('.roster-strip button').length");assert.equal(buttons,16)
+      // The garage orders its buttons from the vehicle catalog. Look up the ID on the rendered preview to confirm it.
+      await click('.roster-strip button:nth-child('+(ids.indexOf(id)+1)+')')
+      await checkBody('.showroom-preview canvas',id)
+      await js("document.querySelector('.showroom-preview').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))")
+      await shot('garage-'+id)
+      if(await js("!document.querySelector('.vehicle-information .solid-button').disabled"))await button('SELECT VEHICLE')
+      await wait("document.querySelector('.vehicle-information .solid-button')?.textContent==='SELECTED FOR RALLY'",'vehicle selection')
+      await click('[aria-label="Close panel"]');await button('FREE ROAM')
+      await checkBody('.race-canvas canvas',id)
+      const wheels=`(()=>{const car=window.__raceScenes.get(document.querySelector('.race-canvas canvas')).getObjectByName('active-polyfork-visual:'+ ${JSON.stringify(id)}).parent.parent,spinners=[];car.traverse(o=>{if(o.userData.wheelSide)spinners.push(o)});return spinners.map(s=>({spin:s.rotation.x,steer:s.parent.rotation.y,authored:s.children.filter(c=>c.name==='authored-wheel'&&c.visible).length}))})()`
+      const before=await js(wheels)
+      assert.equal(before.length,4)
+      assert(before.every(w=>w.authored===Number(polyfork.has(id))))
+      await js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'w',code:'KeyW'}))")
+      try{await wait("Number(document.querySelector('.speedometer strong')?.textContent)>2",'driving '+id)}
+      finally{await js("window.dispatchEvent(new KeyboardEvent('keyup',{key:'w',code:'KeyW'}))")}
+      await js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA'}))")
+      try{await wait(`(${wheels}).some(w=>Math.abs(w.steer)>.01)`,'visual steering '+id)}
+      finally{await js("window.dispatchEvent(new KeyboardEvent('keyup',{key:'a',code:'KeyA'}))")}
+      const after=await js(wheels);assert(after.every((w,i)=>Math.abs(w.spin-before[i].spin)>.001),'Four rotating wheels '+id)
+      await shot('driving-'+id);rosterResults.push(id)
+      await click('[aria-label="Pause race"]');await button('BACK TO MAIN MENU')
+      await wait("!!document.querySelector('.main-menu')",'leave Free Roam')
+    }
+  }
   await button('GARAGE');await wait("document.querySelector('dialog[open] .showroom-layout canvas')?.checkVisibility()",'visible garage');await delay(1000);await shot('production-garage');await click('[aria-label="Close panel"]')
   await button('FREE ROAM');await wait("!!document.querySelector('.free-roam-screen .race-canvas canvas')",'Free Roam');await delay(1500)
   await js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'w',code:'KeyW'}))");await delay(1200);await js("window.dispatchEvent(new KeyboardEvent('keyup',{key:'w',code:'KeyW'}))")
@@ -60,7 +107,7 @@ app.whenReady().then(async()=>{
   await shot('production-landscape');await click('[aria-label="Pause race"]');await button('BACK TO MAIN MENU');await wait("!!document.querySelector('.main-menu')",'back to menu')
   await click('.stage-card');await wait("!!document.querySelector('.race-canvas canvas')",'quick stage');await delay(700);await shot('production-stage')
   const save=await js("JSON.parse(localStorage.getItem('odyssey-rally-v1'))");assert(save.exploration&&save.exploration.roads.length,'Free Roam progress saved')
-  const result={passed:errors.length===0&&missing.length===0,errors,missing,speed,controls:touches,checks:['production menu','garage preview','Free Roam driving','51-road map','landscape touch bounds','return to menu','quick stage','exploration save'],limitations:'Isolated desktop Chromium/WebGL; not Android device or every individual stage finish.'}
+  const result={rosterResults,passed:errors.length===0&&missing.length===0,errors,missing,speed,controls:touches,checks:['production menu','garage preview','Free Roam driving','51-road map','landscape touch bounds','return to menu','quick stage','exploration save'],limitations:'Isolated desktop Chromium/WebGL; not Android device or every individual stage finish.'}
   fs.writeFileSync(path.join(report,'production-results.json'),JSON.stringify(result,null,2));assert(result.passed,JSON.stringify({errors,missing}));clearTimeout(timeout);server.close();win.destroy();app.exit(0)
  }catch(error){fs.writeFileSync(path.join(report,'production-error.txt'),String(error)+'\n'+JSON.stringify({errors,missing}));clearTimeout(timeout);if(server)server.close();app.exit(1)}
 })
