@@ -20849,6 +20849,98 @@ function mergeAttributes(attributes) {
   }
   return result;
 }
+function mergeVertices(geometry, tolerance = 1e-4) {
+  tolerance = Math.max(tolerance, Number.EPSILON);
+  const hashToIndex = {};
+  const indices = geometry.getIndex();
+  const positions = geometry.getAttribute("position");
+  const vertexCount = indices ? indices.count : positions.count;
+  let nextIndex = 0;
+  const attributeNames = Object.keys(geometry.attributes);
+  const tmpAttributes = {};
+  const tmpMorphAttributes = {};
+  const newIndices = [];
+  const getters = ["getX", "getY", "getZ", "getW"];
+  const setters = ["setX", "setY", "setZ", "setW"];
+  for (let i = 0, l = attributeNames.length; i < l; i++) {
+    const name = attributeNames[i];
+    const attr = geometry.attributes[name];
+    tmpAttributes[name] = new attr.constructor(
+      new attr.array.constructor(attr.count * attr.itemSize),
+      attr.itemSize,
+      attr.normalized
+    );
+    const morphAttributes = geometry.morphAttributes[name];
+    if (morphAttributes) {
+      if (!tmpMorphAttributes[name]) tmpMorphAttributes[name] = [];
+      morphAttributes.forEach((morphAttr, i2) => {
+        const array = new morphAttr.array.constructor(morphAttr.count * morphAttr.itemSize);
+        tmpMorphAttributes[name][i2] = new morphAttr.constructor(array, morphAttr.itemSize, morphAttr.normalized);
+      });
+    }
+  }
+  const halfTolerance = tolerance * 0.5;
+  const exponent = Math.log10(1 / tolerance);
+  const hashMultiplier = Math.pow(10, exponent);
+  const hashAdditive = halfTolerance * hashMultiplier;
+  for (let i = 0; i < vertexCount; i++) {
+    const index = indices ? indices.getX(i) : i;
+    let hash2 = "";
+    for (let j = 0, l = attributeNames.length; j < l; j++) {
+      const name = attributeNames[j];
+      const attribute = geometry.getAttribute(name);
+      const itemSize = attribute.itemSize;
+      for (let k = 0; k < itemSize; k++) {
+        hash2 += `${Math.trunc(attribute[getters[k]](index) * hashMultiplier + hashAdditive)},`;
+      }
+    }
+    if (hash2 in hashToIndex) {
+      newIndices.push(hashToIndex[hash2]);
+    } else {
+      for (let j = 0, l = attributeNames.length; j < l; j++) {
+        const name = attributeNames[j];
+        const attribute = geometry.getAttribute(name);
+        const morphAttributes = geometry.morphAttributes[name];
+        const itemSize = attribute.itemSize;
+        const newArray = tmpAttributes[name];
+        const newMorphArrays = tmpMorphAttributes[name];
+        for (let k = 0; k < itemSize; k++) {
+          const getterFunc = getters[k];
+          const setterFunc = setters[k];
+          newArray[setterFunc](nextIndex, attribute[getterFunc](index));
+          if (morphAttributes) {
+            for (let m = 0, ml = morphAttributes.length; m < ml; m++) {
+              newMorphArrays[m][setterFunc](nextIndex, morphAttributes[m][getterFunc](index));
+            }
+          }
+        }
+      }
+      hashToIndex[hash2] = nextIndex;
+      newIndices.push(nextIndex);
+      nextIndex++;
+    }
+  }
+  const result = geometry.clone();
+  for (const name in geometry.attributes) {
+    const tmpAttribute = tmpAttributes[name];
+    result.setAttribute(name, new tmpAttribute.constructor(
+      tmpAttribute.array.slice(0, nextIndex * tmpAttribute.itemSize),
+      tmpAttribute.itemSize,
+      tmpAttribute.normalized
+    ));
+    if (!(name in tmpMorphAttributes)) continue;
+    for (let j = 0; j < tmpMorphAttributes[name].length; j++) {
+      const tmpMorphAttribute = tmpMorphAttributes[name][j];
+      result.morphAttributes[name][j] = new tmpMorphAttribute.constructor(
+        tmpMorphAttribute.array.slice(0, nextIndex * tmpMorphAttribute.itemSize),
+        tmpMorphAttribute.itemSize,
+        tmpMorphAttribute.normalized
+      );
+    }
+  }
+  result.setIndex(newIndices);
+  return result;
+}
 function toTrianglesDrawMode(geometry, drawMode) {
   if (drawMode === TrianglesDrawMode) {
     console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.");
@@ -21018,7 +21110,9 @@ var random = (n) => {
 function join(parts) {
   const plain = parts.map((g) => g.index ? g.toNonIndexed() : g), result = mergeGeometries(plain);
   for (const g of /* @__PURE__ */ new Set([...parts, ...plain])) g.dispose();
-  return result;
+  const indexed = mergeVertices(result);
+  result.dispose();
+  return indexed;
 }
 function shade(g, seed = 0) {
   const p = g.getAttribute("position"), colors2 = new Float32Array(p.count * 3), c = new Color();
@@ -21042,9 +21136,9 @@ function foliage(g) {
 function treeCrown(species, high) {
   const parts = [];
   if (species === "cactus") {
-    parts.push(new CylinderGeometry(0.25, 0.42, 5, 12, 3).translate(0, 2.5, 0), new SphereGeometry(0.25, 10, 5).translate(0, 5, 0));
+    parts.push(new CylinderGeometry(0.25, 0.42, 5, high ? 9 : 5, 1).translate(0, 2.5, 0), new SphereGeometry(0.25, high ? 7 : 4, 3).translate(0, 5, 0));
     for (const side of [-1, 1]) {
-      parts.push(new CylinderGeometry(0.16, 0.24, 1.35, 8).rotateZ(side * Math.PI / 2).translate(side * 0.65, 2.3 + side * 0.4, 0), new CylinderGeometry(0.15, 0.2, 1.8, 8).translate(side * 1.25, 3.1 + side * 0.4, 0), new SphereGeometry(0.15, 8, 4).translate(side * 1.25, 4 + side * 0.4, 0));
+      parts.push(new CylinderGeometry(0.16, 0.24, 1.35, 8).rotateZ(side * Math.PI / 2).translate(side * 0.65, 2.3 + side * 0.4, 0), new CylinderGeometry(0.15, 0.2, 1.8, 8).translate(side * 1.25, 3.1 + side * 0.4, 0), new SphereGeometry(0.15, high ? 6 : 4, 3).translate(side * 1.25, 4 + side * 0.4, 0));
     }
   } else if (species === "broadleaf") {
     for (let i = 0; i < (high ? 7 : 5); i++) {
@@ -21084,7 +21178,9 @@ function naturalRock(detail = 2) {
     p.setXYZ(i, x * f, y * f + 0.06 * Math.sin(z * 9 + x * 4), z * f);
   }
   g.computeVertexNormals();
-  return toCreasedNormals(g, 0.9);
+  const creased = toCreasedNormals(g, 0.9), indexed = mergeVertices(creased);
+  creased.dispose();
+  return indexed;
 }
 function grassTuft() {
   const parts = [];
@@ -21100,8 +21196,8 @@ function grassTuft() {
 }
 function shrubCluster() {
   const parts = [];
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.399, r = i === 0 ? 0 : 0.42 + random(i) * 0.25, g = foliage(new SphereGeometry(1, 7, 4));
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.399, r = i === 0 ? 0 : 0.42 + random(i) * 0.25, g = foliage(new IcosahedronGeometry(1, 0));
     g.scale(0.42 + random(i + 3) * 0.2, 0.34 + random(i + 8) * 0.3, 0.4);
     g.translate(Math.cos(a) * r, 0.34 + random(i + 4) * 0.2, Math.sin(a) * r);
     parts.push(g);
@@ -21231,7 +21327,7 @@ var RallyEvent = class {
     const staticMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide });
     const armMaterial = new MeshStandardMaterial({ color: "#e9bd90", roughness: 1 });
     const armGeo = new BoxGeometry(0.12, 0.38, 0.12).translate(0, -0.16, 0);
-    const box = new BoxGeometry(1, 1, 1).toNonIndexed(), head = new IcosahedronGeometry(1, 0), cylinder = new CylinderGeometry(1, 1, 1, 8).toNonIndexed(), roof = new ConeGeometry(1, 1, 4).toNonIndexed();
+    const box = new BoxGeometry(1, 1, 1), head = mergeVertices(new IcosahedronGeometry(1, 0)), cylinder = new CylinderGeometry(1, 1, 1, 8), roof = new ConeGeometry(1, 1, 4);
     const bannerMaterial = (label) => {
       if (typeof document === "undefined") return new MeshBasicMaterial({ color: "#192d30", side: DoubleSide });
       const canvas = document.createElement("canvas");
@@ -24408,7 +24504,7 @@ var RallyWorld = class {
     };
     const dummy = new Object3D();
     const roadMat = surfaces.roads, groundMat = surfaces.material("ground", "#ffffff", true), rockMat = surfaces.material("rock", stage.rock), scatterMat = surfaces.material("rock"), trunkMat = surfaces.material("bark", "#776752");
-    const tint = new Color(), base = new Color(stage.ground);
+    const tint = new Color(), base = new Color(stage.ground), tintRock = new Color(stage.rock);
     const foliageMat = surfaces.material("foliage", stage.foliage, true);
     foliageMat.side = DoubleSide;
     const foliageStyle = foliageMat.onBeforeCompile;
@@ -24420,13 +24516,13 @@ var RallyWorld = class {
     };
     const treeGeo = treeCrown(stage.biome === "desert" ? "cactus" : stage.biome === "jungle" ? "broadleaf" : "pine", high);
     const lowTree = treeCrown(stage.biome === "desert" ? "cactus" : stage.biome === "jungle" ? "broadleaf" : "pine", false), lowBroad = treeCrown("broadleaf", false);
-    const broadGeo = treeCrown("broadleaf", high), trunkGeo = treeTrunk(), rockGeo = naturalRock(high ? 2 : 1), postGeo = new BoxGeometry(0.13, 0.9, 0.13), grassGeo = grassTuft();
+    const broadGeo = treeCrown("broadleaf", high), trunkGeo = treeTrunk(), rockGeo = naturalRock(1), ridgeGeo = naturalRock(high ? 1 : 0), shrubGeo = shrubCluster(), postGeo = new BoxGeometry(0.13, 0.9, 0.13), grassGeo = grassTuft();
     for (let start = -60; start < stage.length + 100; start += 100) {
       const chunk = new Group(), details = new Group();
       chunk.add(details);
       this.group.add(chunk);
       this.chunks.push({ center: start + 50, group: chunk, details });
-      const terrain = new PlaneGeometry(500, 100, 64, high ? 50 : 25);
+      const terrain = new PlaneGeometry(500, 100, 48, high ? 32 : 24);
       terrain.rotateX(-Math.PI / 2);
       const pos = terrain.attributes.position;
       const groundColors = new Float32Array(pos.count * 3);
@@ -24435,7 +24531,7 @@ var RallyWorld = class {
         const x = r.x + Math.sign(u) * (a < 0.5 ? a * 60 : 30 + (a - 0.5) * 440);
         pos.setXYZ(i, x, terrainHeight(stage, x, z) - 0.09, z);
         terrain.attributes.uv.setXY(i, x * 0.35, z * 0.35);
-        tint.copy(base).multiplyScalar(0.94 + 0.065 * Math.sin(x * 0.027 + z * 0.013) + 0.025 * Math.cos(x * 0.063 - z * 0.031) + 0.02 * Math.sin(x * 9e-3 - z * 0.012));
+        tint.copy(base).lerp(tintRock, Math.min(0.32, Math.max(0, Math.abs(x - r.x) - r.width) * 18e-4) * (1 + 0.45 * Math.sin(z * 0.017))).multiplyScalar(0.94 + 0.065 * Math.sin(x * 0.027 + z * 0.013) + 0.025 * Math.cos(x * 0.063 - z * 0.031) + 0.02 * Math.sin(x * 9e-3 - z * 0.012));
         tint.toArray(groundColors, i * 3);
       }
       terrain.setAttribute("color", new BufferAttribute(groundColors, 3));
@@ -24445,8 +24541,8 @@ var RallyWorld = class {
       chunk.add(ground);
       const vertices = [], indices = [], colors2 = [], uv = [], roadIndices = Array.from({ length: 5 }, () => []);
       const lanes = [-1.15, -1, -0.82, -0.24, 0, 0.24, 0.82, 1, 1.15];
-      for (let i = 0; i <= 100; i++) {
-        const d = start + i, r = route(stage, d), surface = surfaceAt(stage, r.x, -d), mud = surface === "mud";
+      for (let i = 0; i <= 50; i++) {
+        const d = start + i * 2, r = route(stage, d), surface = surfaceAt(stage, r.x, -d), mud = surface === "mud";
         for (let j = 0; j < lanes.length; j++) {
           const lane = lanes[j], edge = Math.abs(lane) > 1 ? Math.sin(d * 0.27) * 0.23 + Math.sin(d * 0.073) * 0.4 : 0, x = r.x + lane * r.width / 2 + Math.sign(lane) * edge;
           vertices.push(x, terrainHeight(stage, x, -d) + 0.015, -d);
@@ -24456,7 +24552,7 @@ var RallyWorld = class {
           const patch = 0.96 + Math.sin(d * 0.11 + lane * 3) * Math.sin(d * 0.037) * 0.055;
           tint.multiplyScalar(track * patch * (0.93 + random3(d * 7 + j) * 0.1) * (stage.rain ? 0.82 : 1));
           colors2.push(tint.r, tint.g, tint.b);
-          if (i < 100 && j < lanes.length - 1) {
+          if (i < 50 && j < lanes.length - 1) {
             const n = i * lanes.length + j;
             roadIndices[Math.abs((lane + lanes[j + 1]) / 2) > 1 ? 4 : surfaces.roadIndex(surface)].push(n, n + 1, n + lanes.length, n + 1, n + lanes.length + 1, n + lanes.length);
           }
@@ -24551,7 +24647,7 @@ var RallyWorld = class {
       }
       grass.computeBoundingSphere();
       details.add(grass);
-      const shrubs = new InstancedMesh(shrubCluster(), grass.material, Math.floor(grass.count / 4)), shrubMatrix = new Matrix4(), shrink = new Matrix4().makeScale(0.65, 0.65, 0.65);
+      const shrubs = new InstancedMesh(shrubGeo, grass.material, Math.floor(grass.count / 4)), shrubMatrix = new Matrix4(), shrink = new Matrix4().makeScale(0.65, 0.65, 0.65);
       for (let i = 0; i < shrubs.count; i++) {
         grass.getMatrixAt(i * 4, shrubMatrix);
         shrubs.setMatrixAt(i, shrubMatrix.multiply(shrink));
@@ -24562,7 +24658,7 @@ var RallyWorld = class {
       details.add(shrubs);
       if (random3(start + stage.length) > 0.38 && !eventClearance(stage, route(stage, start + 60).x, -start - 60)) {
         const d = start + 60, r = route(stage, d), side = random3(start + 9) > 0.5 ? 1 : -1, x = r.x + side * (r.width / 2 + 18);
-        const cliff = new Mesh(naturalRock(high ? 2 : 1), rockMat);
+        const cliff = new Mesh(rockGeo, rockMat);
         cliff.scale.set(7 + random3(start) * 6, 6 + random3(start + 6) * 14, 9);
         cliff.position.set(x, terrainHeight(stage, x, -d) + cliff.scale.y * 0.25, -d);
         cliff.rotation.y = random3(start + 1) * 4;
@@ -24571,7 +24667,7 @@ var RallyWorld = class {
       }
       if (stage.biome === "desert" || stage.biome === "alpine" || stage.biome === "night") {
         for (const side of [-1, 1]) {
-          const mountain = new Mesh(naturalRock(2), rockMat);
+          const mountain = new Mesh(ridgeGeo, rockMat);
           mountain.scale.set(40 + random3(start + side) * 65, 60 + random3(start + 210) * 100, 45 + random3(start + 3) * 50);
           mountain.position.set(side * (155 + random3(start + 100) * 65), route(stage, start).y + mountain.scale.y * 0.28, -start + random3(start + 90) * 75);
           mountain.rotation.y = random3(start + 8) * 6;
