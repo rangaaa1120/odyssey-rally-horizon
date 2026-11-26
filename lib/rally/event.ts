@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { route, roadPoint, locateRoute, terrainHeight, type Stage } from './stages'
 
 export const eventDistances=(stage:Stage)=>[-12,...stage.gates.filter((_,i)=>!stage.path||i%5===4||i===stage.gates.length-1),...stage.jumps]
@@ -20,7 +20,7 @@ export class RallyEvent {
     const staticMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide})
     const armMaterial=new THREE.MeshStandardMaterial({color:'#e9bd90',roughness:1})
     const armGeo=new THREE.BoxGeometry(.12,.38,.12).translate(0,-.16,0)
-    const box=new THREE.BoxGeometry(1,1,1).toNonIndexed(),head=new THREE.IcosahedronGeometry(1,0),cylinder=new THREE.CylinderGeometry(1,1,1,8).toNonIndexed(),roof=new THREE.ConeGeometry(1,1,4).toNonIndexed()
+    const box=new THREE.BoxGeometry(1,1,1),head=mergeVertices(new THREE.IcosahedronGeometry(1,0)),cylinder=new THREE.CylinderGeometry(1,1,1,8),roof=new THREE.ConeGeometry(1,1,4)
     const bannerMaterial=(label:string)=>{
       if(typeof document==='undefined')return new THREE.MeshBasicMaterial({color:'#192d30',side:THREE.DoubleSide})
       const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128

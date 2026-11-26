@@ -1,10 +1,10 @@
 import * as THREE from 'three'
-import {mergeGeometries,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
+import {mergeGeometries,mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 const random=(n:number)=>{const f=Math.sin(n*127.1+17.7)*43758.5453;return f-Math.floor(f)}
 function join(parts:THREE.BufferGeometry[]){
   const plain=parts.map(g=>g.index?g.toNonIndexed():g),result=mergeGeometries(plain)!
   for(const g of new Set([...parts,...plain]))g.dispose()
-  return result
+  const indexed=mergeVertices(result);result.dispose();return indexed
 }
 function shade(g:THREE.BufferGeometry,seed=0){
   const p=g.getAttribute('position'),colors=new Float32Array(p.count*3),c=new THREE.Color()
@@ -20,8 +20,8 @@ function foliage(g:THREE.BufferGeometry){
 export function treeCrown(species:'pine'|'broadleaf'|'cactus',high:boolean){
   const parts:THREE.BufferGeometry[]=[]
   if(species==='cactus'){
-    parts.push(new THREE.CylinderGeometry(.25,.42,5,12,3).translate(0,2.5,0),new THREE.SphereGeometry(.25,10,5).translate(0,5,0))
-    for(const side of [-1,1]){parts.push(new THREE.CylinderGeometry(.16,.24,1.35,8).rotateZ(side*Math.PI/2).translate(side*.65,2.3+side*.4,0),new THREE.CylinderGeometry(.15,.20,1.8,8).translate(side*1.25,3.1+side*.4,0),new THREE.SphereGeometry(.15,8,4).translate(side*1.25,4+side*.4,0))}
+    parts.push(new THREE.CylinderGeometry(.25,.42,5,high?9:5,1).translate(0,2.5,0),new THREE.SphereGeometry(.25,high?7:4,3).translate(0,5,0))
+    for(const side of [-1,1]){parts.push(new THREE.CylinderGeometry(.16,.24,1.35,8).rotateZ(side*Math.PI/2).translate(side*.65,2.3+side*.4,0),new THREE.CylinderGeometry(.15,.20,1.8,8).translate(side*1.25,3.1+side*.4,0),new THREE.SphereGeometry(.15,high?6:4,3).translate(side*1.25,4+side*.4,0))}
   }else if(species==='broadleaf'){
     for(let i=0;i<(high?7:5);i++){const a=i*2.399,r=i===0?0:1.25,y=i===0?6.2:4.65+random(i+12)*1.1;const g=new THREE.IcosahedronGeometry(1,high?1:0);g.scale(1.5+random(i+3)*.5,1.25+random(i+9)*.45,1.4+random(i+7)*.45);g.rotateY(a);g.translate(Math.cos(a)*r,y,Math.sin(a)*r);parts.push(g)}
   }else{
@@ -43,7 +43,7 @@ export function treeTrunk(){
 export function naturalRock(detail=2){
   const g=new THREE.IcosahedronGeometry(1,detail),p=g.getAttribute('position')
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.88+.09*Math.sin(x*9+z*3)+.05*Math.sin(y*13-x*7);p.setXYZ(i,x*f,y*f+.06*Math.sin(z*9+x*4),z*f)}
-  g.computeVertexNormals();return toCreasedNormals(g,.9)
+  g.computeVertexNormals();const creased=toCreasedNormals(g,.9),indexed=mergeVertices(creased);creased.dispose();return indexed
 }
 export function grassTuft(){
   const parts:THREE.BufferGeometry[]=[]
@@ -57,7 +57,7 @@ export function grassTuft(){
 /** Rounded scrub with a dense centre and low spreading branches, one instanced draw. */
 export function shrubCluster(){
   const parts:THREE.BufferGeometry[]=[]
-  for(let i=0;i<7;i++){const a=i*2.399,r=i===0?0:.42+random(i)*.25,g=foliage(new THREE.SphereGeometry(1,7,4));g.scale(.42+random(i+3)*.2,.34+random(i+8)*.3,.4);g.translate(Math.cos(a)*r,.34+random(i+4)*.2,Math.sin(a)*r);parts.push(g)}
+  for(let i=0;i<5;i++){const a=i*2.399,r=i===0?0:.42+random(i)*.25,g=foliage(new THREE.IcosahedronGeometry(1,0));g.scale(.42+random(i+3)*.2,.34+random(i+8)*.3,.4);g.translate(Math.cos(a)*r,.34+random(i+4)*.2,Math.sin(a)*r);parts.push(g)}
   return shade(join(parts),37)
 }
 

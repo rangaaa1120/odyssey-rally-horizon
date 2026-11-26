@@ -26,16 +26,16 @@ export class RallyWorld {
     const mat=(color:string)=>{if(!this.materials.has(color))this.materials.set(color,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide}));return this.materials.get(color)!}
     const dummy=new THREE.Object3D()
     const roadMat=surfaces.roads,groundMat=surfaces.material('ground','#ffffff',true),rockMat=surfaces.material('rock',stage.rock),scatterMat=surfaces.material('rock'),trunkMat=surfaces.material('bark','#776752')
-    const tint=new THREE.Color(),base=new THREE.Color(stage.ground)
+    const tint=new THREE.Color(),base=new THREE.Color(stage.ground),tintRock=new THREE.Color(stage.rock)
     const foliageMat=surfaces.material('foliage',stage.foliage,true);foliageMat.side=THREE.DoubleSide
     const foliageStyle=foliageMat.onBeforeCompile
     foliageMat.onBeforeCompile=(shader,renderer)=>{foliageStyle.call(foliageMat,shader,renderer);shader.uniforms.windTime=this.wind;shader.vertexShader='uniform float windTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\n#ifdef USE_INSTANCING\ntransformed.x+=sin(windTime*1.3+position.y+instanceMatrix[3].x*.12)*max(position.y,0.)*.012;\n#endif\n')}
     const treeGeo=treeCrown(stage.biome==='desert'?'cactus':stage.biome==='jungle'?'broadleaf':'pine',high)
     const lowTree=treeCrown(stage.biome==='desert'?'cactus':stage.biome==='jungle'?'broadleaf':'pine',false),lowBroad=treeCrown('broadleaf',false)
-    const broadGeo=treeCrown('broadleaf',high),trunkGeo=treeTrunk(),rockGeo=naturalRock(high?2:1),postGeo=new THREE.BoxGeometry(.13,.9,.13),grassGeo=grassTuft()
+    const broadGeo=treeCrown('broadleaf',high),trunkGeo=treeTrunk(),rockGeo=naturalRock(1),ridgeGeo=naturalRock(high?1:0),shrubGeo=shrubCluster(),postGeo=new THREE.BoxGeometry(.13,.9,.13),grassGeo=grassTuft()
     for(let start=-60;start<stage.length+100;start+=100){
       const chunk=new THREE.Group(),details=new THREE.Group();chunk.add(details);this.group.add(chunk);this.chunks.push({center:start+50,group:chunk,details})
-      const terrain=new THREE.PlaneGeometry(500,100,64,high?50:25);terrain.rotateX(-Math.PI/2)
+      const terrain=new THREE.PlaneGeometry(500,100,48,high?32:24);terrain.rotateX(-Math.PI/2)
       const pos=terrain.attributes.position
       const groundColors=new Float32Array(pos.count*3)
       for(let i=0;i<pos.count;i++){
@@ -43,15 +43,15 @@ export class RallyWorld {
         // Spend the existing vertex budget on the visible roadside, not distant flat ground.
         const x=r.x+Math.sign(u)*(a<.5?a*60:30+(a-.5)*440)
         pos.setXYZ(i,x,terrainHeight(stage,x,z)-.09,z);terrain.attributes.uv.setXY(i,x*.35,z*.35)
-        tint.copy(base).multiplyScalar(.94+.065*Math.sin(x*.027+z*.013)+.025*Math.cos(x*.063-z*.031)+.02*Math.sin(x*.009-z*.012));tint.toArray(groundColors,i*3)
+        tint.copy(base).lerp(tintRock,Math.min(.32,Math.max(0,Math.abs(x-r.x)-r.width)*.0018)*(1+.45*Math.sin(z*.017))).multiplyScalar(.94+.065*Math.sin(x*.027+z*.013)+.025*Math.cos(x*.063-z*.031)+.02*Math.sin(x*.009-z*.012));tint.toArray(groundColors,i*3)
       }
       terrain.setAttribute('color',new THREE.BufferAttribute(groundColors,3))
       terrain.computeVertexNormals();const ground=new THREE.Mesh(terrain,groundMat);ground.receiveShadow=true;chunk.add(ground)
       const vertices:number[]=[],indices:number[]=[],colors:number[]=[],uv:number[]=[],roadIndices=Array.from({length:5},()=>[] as number[])
       // Subdivided road and feathered shoulders follow the same height function as physics.
       const lanes=[-1.15,-1,-.82,-.24,0,.24,.82,1,1.15]
-      for(let i=0;i<=100;i++){
-        const d=start+i,r=route(stage,d),surface=surfaceAt(stage,r.x,-d),mud=surface==='mud'
+      for(let i=0;i<=50;i++){
+        const d=start+i*2,r=route(stage,d),surface=surfaceAt(stage,r.x,-d),mud=surface==='mud'
         for(let j=0;j<lanes.length;j++){
           const lane=lanes[j],edge=Math.abs(lane)>1?Math.sin(d*.27)*.23+Math.sin(d*.073)*.4:0,x=r.x+lane*r.width/2+Math.sign(lane)*edge
           vertices.push(x,terrainHeight(stage,x,-d)+.015,-d)
@@ -60,7 +60,7 @@ export class RallyWorld {
           const track=Math.abs(lane)===.24?(surface==='mud'?.82:surface==='gravel'?.88:surface==='dirt'?.86:.96):Math.abs(lane)===.82?.96:1
           const patch=.96+Math.sin(d*.11+lane*3)*Math.sin(d*.037)*.055
           tint.multiplyScalar(track*patch*(.93+random(d*7+j)*.1)*(stage.rain?.82:1));colors.push(tint.r,tint.g,tint.b)
-          if(i<100&&j<lanes.length-1){const n=i*lanes.length+j;roadIndices[Math.abs((lane+lanes[j+1])/2)>1?4:surfaces.roadIndex(surface)].push(n,n+1,n+lanes.length,n+1,n+lanes.length+1,n+lanes.length)}
+          if(i<50&&j<lanes.length-1){const n=i*lanes.length+j;roadIndices[Math.abs((lane+lanes[j+1])/2)>1?4:surfaces.roadIndex(surface)].push(n,n+1,n+lanes.length,n+1,n+lanes.length+1,n+lanes.length)}
         }
       }
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));for(const [id,part] of roadIndices.entries())if(part.length){geo.addGroup(indices.length,part.length,id);indices.push(...part)}geo.setIndex(indices);geo.computeVertexNormals()
@@ -105,17 +105,17 @@ export class RallyWorld {
       }
       grass.computeBoundingSphere();details.add(grass)
       // Reuse deterministic roadside placements without changing tree colliders.
-      const shrubs=new THREE.InstancedMesh(shrubCluster(),grass.material,Math.floor(grass.count/4)),shrubMatrix=new THREE.Matrix4(),shrink=new THREE.Matrix4().makeScale(.65,.65,.65)
+      const shrubs=new THREE.InstancedMesh(shrubGeo,grass.material,Math.floor(grass.count/4)),shrubMatrix=new THREE.Matrix4(),shrink=new THREE.Matrix4().makeScale(.65,.65,.65)
       for(let i=0;i<shrubs.count;i++){grass.getMatrixAt(i*4,shrubMatrix);shrubs.setMatrixAt(i,shrubMatrix.multiply(shrink));grass.getColorAt(i*4,tint);shrubs.setColorAt(i,tint)}
       shrubs.computeBoundingSphere();details.add(shrubs)
       // Rock outcrops punctuate bends instead of an evenly spaced wall of identical peaks.
       if(random(start+stage.length)>.38&&!eventClearance(stage,route(stage,start+60).x,-start-60)){
         const d=start+60,r=route(stage,d),side=random(start+9)>.5?1:-1,x=r.x+side*(r.width/2+18)
-        const cliff=new THREE.Mesh(naturalRock(high?2:1),rockMat);cliff.scale.set(7+random(start)*6,6+random(start+6)*14,9);cliff.position.set(x,terrainHeight(stage,x,-d)+cliff.scale.y*.25,-d);cliff.rotation.y=random(start+1)*4;chunk.add(cliff)
+        const cliff=new THREE.Mesh(rockGeo,rockMat);cliff.scale.set(7+random(start)*6,6+random(start+6)*14,9);cliff.position.set(x,terrainHeight(stage,x,-d)+cliff.scale.y*.25,-d);cliff.rotation.y=random(start+1)*4;chunk.add(cliff)
         this.obstacles.push({x,z:-d,y:terrainHeight(stage,x,-d),radius:cliff.scale.x*.85,height:cliff.scale.y})
       }
       if(stage.biome==='desert'||stage.biome==='alpine'||stage.biome==='night'){
-        for(const side of [-1,1]){const mountain=new THREE.Mesh(naturalRock(2),rockMat);mountain.scale.set(40+random(start+side)*65,60+random(start+210)*100,45+random(start+3)*50);mountain.position.set(side*(155+random(start+100)*65),route(stage,start).y+mountain.scale.y*.28,-start+random(start+90)*75);mountain.rotation.y=random(start+8)*6;chunk.add(mountain)}
+        for(const side of [-1,1]){const mountain=new THREE.Mesh(ridgeGeo,rockMat);mountain.scale.set(40+random(start+side)*65,60+random(start+210)*100,45+random(start+3)*50);mountain.position.set(side*(155+random(start+100)*65),route(stage,start).y+mountain.scale.y*.28,-start+random(start+90)*75);mountain.rotation.y=random(start+8)*6;chunk.add(mountain)}
       }
       if(stage.id==='sunken-court'&&!eventClearance(stage,route(stage,start+45).x,-start-45))for(const side of [-1,1]){
         const d=start+45,r=route(stage,d),x=r.x+side*(r.width/2+5),y=terrainHeight(stage,x,-d)

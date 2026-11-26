@@ -22,20 +22,25 @@ export function createAtmosphere(stage: Stage) {
   const top = new THREE.Color(night ? '#1c3451' : sunset ? '#927ca6' : overcast ? overcastTop : dust ? '#d9ad78' : morning ? '#a5d2e8' : noon ? '#58a9dc' : '#79b7d8')
   // Lift the low morning sun so the default light reads as morning, not dusk.
   const direction = new THREE.Vector3(morning ? -100 : 100, night ? 65 : sunset ? 42 : morning ? 100 : noon ? 230 : 155, -170).normalize()
+  const ridgePhase=Array.from(stage.id).reduce((sum,c)=>sum+c.charCodeAt(0),0)*.17
   const pixels=new Uint8Array(128*128*4)
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){const u=x/128,v=y/128,n=noise(u*4,v*4,4)*.6+noise(u*12,v*12,12)*.28+noise(u*32,v*32,32)*.12,c=n*255;pixels.set([c,c,c,255],(y*128+x)*4)}
   const clouds=new THREE.DataTexture(pixels,128,128);clouds.wrapS=clouds.wrapT=THREE.RepeatWrapping;clouds.magFilter=THREE.LinearFilter;clouds.minFilter=THREE.LinearFilter;clouds.needsUpdate=true
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { ridgeColor:{value:new THREE.Color(stage.rock).lerp(horizon,night?.85:.63)},ridgeHeight:{value:stage.biome==='alpine'||stage.biome==='night'?.13:stage.biome==='desert'?.075:.055},cloudMap:{value:clouds},cloudCover:{value:heavyRain?.2:rain?.26:cloudy?.32:mist?.34:.49},cloudLight:{value:night?.16:sunset?.82:heavyRain?.78:rain?.85:cloudy?.94:mist?.9:.99},horizon: { value: horizon }, zenith: { value: top }, sunDirection: { value: direction }, sunColor: { value: new THREE.Color(night ? '#b9d0f5' : sunset ? '#ffc18a' : morning ? '#fff0cf' : '#fff8e8') }, sunStrength: { value: heavyRain ? .12 : rain ? .17 : cloudy ? .3 : mist ? .2 : night ? .6 : .95 } },
+    uniforms: { ridgePhase:{value:ridgePhase}, ridgeColor:{value:new THREE.Color(stage.rock).lerp(horizon,night?.85:.63)},ridgeHeight:{value:stage.biome==='alpine'||stage.biome==='night'?.13:stage.biome==='desert'?.075:.055},cloudMap:{value:clouds},cloudCover:{value:heavyRain?.2:rain?.26:cloudy?.32:mist?.34:.49},cloudLight:{value:night?.16:sunset?.82:heavyRain?.78:rain?.85:cloudy?.94:mist?.9:.99},horizon: { value: horizon }, zenith: { value: top }, sunDirection: { value: direction }, sunColor: { value: new THREE.Color(night ? '#b9d0f5' : sunset ? '#ffc18a' : morning ? '#fff0cf' : '#fff8e8') }, sunStrength: { value: heavyRain ? .12 : rain ? .17 : cloudy ? .3 : mist ? .2 : night ? .6 : .95 } },
     vertexShader: 'varying vec3 vDirection; void main(){vDirection=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 vDirection; uniform vec3 ridgeColor; uniform float ridgeHeight; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunDirection; uniform vec3 sunColor; uniform float sunStrength; uniform sampler2D cloudMap; uniform float cloudCover; uniform float cloudLight;
+    fragmentShader: `varying vec3 vDirection; uniform vec3 ridgeColor; uniform float ridgeHeight; uniform float ridgePhase; uniform vec3 horizon; uniform vec3 zenith; uniform vec3 sunDirection; uniform vec3 sunColor; uniform float sunStrength; uniform sampler2D cloudMap; uniform float cloudCover; uniform float cloudLight;
       void main(){vec3 d=normalize(vDirection); float h=smoothstep(-.05,.8,d.y); vec3 c=mix(horizon,zenith,h);
       vec2 uv=d.xz/max(.16,d.y+.22)*.15; float cloud=smoothstep(cloudCover,cloudCover+.22,texture2D(cloudMap,uv).r)*smoothstep(0.,.12,d.y);
-      c=mix(c,mix(horizon,vec3(cloudLight),.72),cloud*.8);
+      float towardSun=max(0.,dot(d,sunDirection));
+      vec3 cloudShade=mix(zenith,horizon,.68);
+      vec3 cloudTint=mix(cloudShade,mix(horizon,vec3(cloudLight),.72),.42+.46*towardSun);
+      c=mix(c,cloudTint,cloud*.84);
+      c+=sunColor*sunStrength*.11*towardSun*towardSun*(1.-h)*(1.-cloud);
       // Two original, continuous horizon silhouettes. Rendered inside the sky,
       // beyond playable terrain, with no extra geometry or collision changes.
-      float az=atan(d.z,d.x);
+      float az=atan(d.z,d.x)+ridgePhase;
       float farRidge=ridgeHeight*(.66+.22*sin(az*5.+.7)+.14*sin(az*11.)+.065*sin(az*19.+.4));
       float nearRidge=ridgeHeight*(.32+.17*sin(az*7.+2.)+.09*sin(az*13.));
       c=mix(c,mix(ridgeColor,horizon,.55),1.-smoothstep(farRidge-.003,farRidge+.003,d.y));
