@@ -24,6 +24,7 @@ export function carFinish(id:string,body:THREE.Group,spinners:THREE.Group[],init
     mesh.geometry.computeVertexNormals()
   }
   const accent=new THREE.MeshStandardMaterial({color:initialPaint,roughness:.36,metalness:.16}),wheelPaint=new THREE.MeshStandardMaterial({color:'#c6c9bd',metalness:.75,roughness:.34})
+  accent.userData.paintRole='secondary'
   const discard=(group:THREE.Group)=>{const materials=new Set<THREE.Material>();group.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])if(m!==accent&&m!==wheelPaint)materials.add(m)}});materials.forEach(m=>{for(const t of Object.values(m))if(t instanceof THREE.Texture)t.dispose();m.dispose()});group.clear()}
   const keeper=new THREE.Mesh(new THREE.BufferGeometry(),[accent,wheelPaint]);keeper.visible=false;body.add(keeper) // Shared materials stay owned by the car for disposal.
   const inserts=spinners.map(spinner=>{const g=new THREE.Group();g.name='custom-wheel';spinner.add(g);return g})

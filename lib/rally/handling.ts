@@ -23,7 +23,7 @@ export function playerSteeringDemand(axis:number,speed:number,grip:number,wheelb
   // Let ordinary bends use more of the available tire authority. The earlier
   // high-speed taper made long bends feel reluctant even when grip was available.
   const fast=Math.max(0,Math.min(1,(v-14)/20))
-  const corneringBudget=9.5+3*Math.max(.3,Math.min(1.1,grip))-3*fast
+  const corneringBudget=Math.min(12.25,9.5+3*Math.max(.3,Math.min(1.1,grip)))-4*fast
   const safeLock=Math.atan(corneringBudget*wheelbase/Math.max(1,v*v))
   const limit=Math.min(1,safeLock/Math.max(.001,fullLock))
   // Preserve small corrections; progressively soften only the outer input range.

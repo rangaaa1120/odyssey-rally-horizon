@@ -328,7 +328,7 @@ export class RallyEngine {
     if(this.headlights){this.headlights.position.set(s.x-Math.sin(s.heading)*2.05,s.y+1.1,s.z-Math.cos(s.heading)*2.05);this.headlights.target.position.set(s.x-Math.sin(s.heading)*25,s.y-.5,s.z-Math.cos(s.heading)*25)}
     const inside=!this.cameraRig.photo&&(this.cameraRig.mode==='cockpit'||this.cameraRig.mode==='cockpit-wide')
     this.contact.visible=!inside
-    this.model.exterior.visible=true;this.model.interior.visible=true;this.wheels.forEach(w=>w.visible=!inside)
+    this.model.showCockpit(inside);this.model.exterior.visible=true;this.model.interior.visible=true;this.wheels.forEach(w=>w.visible=!inside)
     this.model.updateCockpit(s,visualDt,inside)
     if(s.grounded)this.model.updateDirt(s.speed*visualDt,s.surface,!!this.stage.rain)
     if(inside){

@@ -97,7 +97,11 @@ export function buildCar(vehicle:Vehicle,color:string,heritage=false,appearance?
   interior.position.set(0,cabinFloor-.35*interior.scale.y,shell.glassFront+.87*interior.scale.z)
   const dirtUniform=material(color).userData.dirtUniform as {value:number}|undefined
   const updateDirt=(distance:number,surface:string,rain:boolean)=>{if(dirtUniform)dirtUniform.value=THREE.MathUtils.clamp(dirtUniform.value+Math.abs(distance)*(surface==='mud'?.0006:surface==='tarmac'?-.000018:.00012)*(rain?.8:1),.025,.82)}
-  return {setAppearance,updateDirt,car,body,wheels,spinners,wheelRadius:dimensions.radiusWorld,wheelWellClearance:(shell.family==='prototype'?.06:.085)*dimensions.y,brakeMaterial,exterior,interior,steeringWheel,needles,driverSeat,wideSeat,updateCockpit:cockpit.update}
+  const showCockpit=(inside:boolean)=>{
+    const parent=inside?body:fallbackVisual
+    if(interior.parent!==parent)parent.add(interior)
+  }
+  return {showCockpit,setAppearance,updateDirt,car,body,wheels,spinners,wheelRadius:dimensions.radiusWorld,wheelWellClearance:(shell.family==='prototype'?.06:.085)*dimensions.y,brakeMaterial,exterior,interior,steeringWheel,needles,driverSeat,wideSeat,updateCockpit:cockpit.update}
 }
 export function disposeObject(root:THREE.Object3D){
   const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>()

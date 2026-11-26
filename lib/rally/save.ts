@@ -4,7 +4,7 @@ import { starterVehicleIds, earnedVehicleIds, cleanUpgrades, type Upgrades } fro
 import {cleanAppearance,cleanSetup,type Appearance,type RallySetup} from './vehicle-options'
 import {cleanExploration,type ExplorationSave} from './open-world-data'
 export type RallySettings = { look?:import('./orbit-camera').LookSettings; detailedHUD?:boolean; touchSize?:'compact'|'large'; touchOpacity?:number; touchLayout?:'standard'|'mirrored'; steeringSensitivity?:number; aiDifficulty?: import('./rally-ai').AIDifficulty; quality: 'low' | 'medium' | 'high' | 'ultra'; volume: number; musicVolume?:number; engineVolume?:number; effectsVolume?:number; color: string; weather: 'stage' | 'clear' | 'cloudy' | 'rain' | 'heavy-rain' | 'mist' | 'dust'; timeOfDay: 'stage' | 'morning' | 'noon' | 'sunset' | 'night'; camera?: import('./camera').CameraMode; reducedMotion?: boolean; muted?: boolean }
-export const defaultSettings: RallySettings = { look:{sensitivity:1,horizontal:1,vertical:1,invertY:false}, detailedHUD:false, steeringSensitivity:1, aiDifficulty:'normal', quality: 'high', volume: 35, musicVolume:45, engineVolume:85, effectsVolume:75, color: '#d63d30', weather: 'stage', timeOfDay: 'stage', camera: 'close', muted: false, reducedMotion: false }
+export const defaultSettings: RallySettings = { look:{sensitivity:1,horizontal:1,vertical:1,invertY:false}, detailedHUD:false, touchSize:'compact', touchLayout:'standard', touchOpacity:.82, steeringSensitivity:1, aiDifficulty:'normal', quality: 'high', volume: 35, musicVolume:45, engineVolume:85, effectsVolume:75, color: '#d63d30', weather: 'stage', timeOfDay: 'stage', camera: 'close', muted: false, reducedMotion: false }
 const cleanLook=(value:unknown)=>typeof value==='number'&&Number.isFinite(value)?Math.max(.25,Math.min(2,value)):1
 const KEY = 'odyssey-rally-v1'
 export type StageRecord = { bestSplits?:number[]; bestTime: number; completed: boolean }
@@ -20,7 +20,7 @@ export type SaveData = {
 }
 export function loadSave(readStorage = true): SaveData {
   const allVehicles = starterVehicleIds()
-  const defaults: SaveData = { appearances:{},setups:{},campaign:freshCampaign(), settings: { ...defaultSettings }, bestTime: null, runs: 0, selectedVehicleId: 'spec-01', unlockedVehicles: allVehicles, credits: 0, completedStages: [], stageRecords: {}, upgrades: {}, activeStageId: 'alpine-pass', activeRun: null }
+  const defaults: SaveData = { exploration:cleanExploration(), appearances:{},setups:{},campaign:freshCampaign(), settings: { ...defaultSettings }, bestTime: null, runs: 0, selectedVehicleId: 'spec-01', unlockedVehicles: allVehicles, credits: 0, completedStages: [], stageRecords: {}, upgrades: {}, activeStageId: 'alpine-pass', activeRun: null }
   if (!readStorage) return defaults
   try {
     const data = JSON.parse(localStorage.getItem(KEY) || 'null')

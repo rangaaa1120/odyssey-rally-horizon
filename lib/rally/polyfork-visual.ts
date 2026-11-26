@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {vehicleDimensions} from './vehicle-dimensions'
 import type {Vehicle} from './vehicles'
 
 // Visual-only replacements. IDs, physics pivots and save data remain untouched.
@@ -35,8 +36,19 @@ export function applyPolyforkVisual(v:Vehicle,fallback:THREE.Group,activeVisual:
    let p:THREE.Object3D|null=o;while(p&&p!==root){if(/wheel|tyre|tire|caliper|rim/i.test(p.name)||o instanceof THREE.Mesh&&wheels.has(o)){o.visible=false;break}p=p.parent}
   })
   root.updateMatrixWorld(true);const bounds=new THREE.Box3();root.traverse(o=>{if(o instanceof THREE.Mesh&&o.visible)bounds.expandByObject(o)});if(bounds.isEmpty()){disposeOwnedModel(root);throw Error(`${id} has no visible body geometry`)}
-  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const sx=v.width/size.x,sz=(v.wheelbase*1.75)/size.z,sy=(v.body==='utility'?1.55:1.34)/size.y
-  root.scale.set(sx,sy,sz);root.rotation.y=Math.PI;root.position.set(-center.x*sx,.38-bounds.min.y*sy,center.z*sz)
+  const axles = ['fl','fr','rl','rr'].map(side => root.getObjectByName('wheel-'+side)?.getWorldPosition(new THREE.Vector3()))
+  if (!axles.every((p): p is THREE.Vector3 => !!p)) {disposeOwnedModel(root);throw Error(id+' has incomplete axle anchors')}
+  const [fl,fr,rl,rr] = axles
+  const dimensions = vehicleDimensions(v)
+  const track = Math.abs(fl.x-fr.x)
+  const length = Math.abs(fl.z+fr.z-rl.z-rr.z)/2
+  if (track < .1 || length < .1) {disposeOwnedModel(root);throw Error(id+' has invalid axle spacing')}
+  const sx = dimensions.halfTrack*2/track, sz = v.wheelbase/length
+  const sy = Math.sqrt(sx*sz)
+  const center = fl.clone().add(fr).add(rl).add(rr).multiplyScalar(.25)
+  root.scale.set(sx,sy,sz)
+  root.rotation.y=Math.PI
+  root.position.set(center.x*sx,dimensions.radiusWorld-center.y*sy-(v.rideHeight??0),center.z*sz)
   root.name=`polyfork:${id}`
   if(!current){disposeOwnedModel(root);return}
   for(const old of [...activeVisual.children]){activeVisual.remove(old);disposeOwnedModel(old)}

@@ -41,12 +41,14 @@ export function buildImportedVehicle(v:Vehicle,exterior:THREE.Group,car:THREE.Gr
  const belt=d.radiusWorld*2+.12,rawRoof=d.radiusWorld+(rawBody.max.y-wheelY)*sy
  const naturalRoof=(rawBody.max.y-wheelY)*(sx+sz)*.5+d.radiusWorld
  const roof=Math.max(belt+.32,Math.min(rawRoof,naturalRoof*1.06))
+ const roofTaper: Partial<Record<string,number>> = {'spec-01':.065,'falcon-rs4':.035,'raven-911r':.11,'raptor-gt':.14,'atlas-x4':.018}
  const fit=(x:number,y:number,z:number)=>{
   let wz=-(z-midZ)*sz,wy=d.radiusWorld+(y-wheelY)*sy
   const axle=z>midZ?frontZ:rearZ,delta=z-axle,near=1-smooth((Math.abs(delta)/sourceRadius-1.25)/1.3)
   wz-=delta*(Math.max(sz,sy)-sz)*near*(1-smooth((wy-belt)/.35))
   if(wy>belt&&rawRoof>belt)wy=belt+(wy-belt)*(roof-belt)/(rawRoof-belt)
-  return [-x*sx,wy-(v.rideHeight??0),wz]
+  const cabin = smooth((wy-belt)/Math.max(.25,roof-belt))
+  return [-x*sx*(1-cabin*(roofTaper[v.id]??0)),wy-(v.rideHeight??0),wz]
  }
  const isGlass=(s:Surface)=>/glass|window/i.test(s.material)
  const isBrake=(s:Surface)=>/tail|rear light|brakelight/i.test(s.material)||(/light/i.test(s.material)&&new THREE.Color(s.color).r>.5&&new THREE.Color(s.color).g<.1)
