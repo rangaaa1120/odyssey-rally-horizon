@@ -81,11 +81,23 @@ export function buildCar(vehicle:Vehicle,color:string,heritage=false,appearance?
   const dimensions=vehicleDimensions(vehicle)
   material(color).userData.paintRole='primary'
   const imported=buildImportedVehicle(vehicle,exterior,car,material(color),brakeMaterial)
-  car.userData.disposeVehicleVisual=applyPolyforkVisual(vehicle,fallbackVisual,polyforkVisual)
   const {shell,wheels,spinners,glassBounds}=imported
-  const setAppearance=carFinish(vehicle.id,exterior,spinners,color,appearance,shell)
+  const applyFinish=carFinish(vehicle.id,exterior,spinners,color,appearance,shell)
   batchRigidMeshes(exterior)
   spinners.forEach(spinner=>batchRigidMeshes(spinner))
+  let authoredWheels=!appearance||(appearance.wheelStyle==='rally'&&appearance.wheelColor==='#c6c9bd')
+  const syncWheels=()=>{
+    for(const spinner of spinners){
+      const authored=spinner.getObjectByName('authored-wheel')
+      if(authored)for(const child of spinner.children)child.visible=(child===authored)===authoredWheels
+    }
+  }
+  const setAppearance=(value:Appearance)=>{
+    applyFinish(value)
+    authoredWheels=value.wheelStyle==='rally'&&value.wheelColor==='#c6c9bd'
+    syncWheels()
+  }
+  car.userData.disposeVehicleVisual=applyPolyforkVisual(vehicle,fallbackVisual,polyforkVisual,spinners,syncWheels)
   body.position.y=vehicle.rideHeight??0
   const cockpit=buildCockpit(interior,vehicle,shell.family,appearance?.paint??color,true)
   const {steeringWheel,needles,driverSeat,wideSeat}=cockpit

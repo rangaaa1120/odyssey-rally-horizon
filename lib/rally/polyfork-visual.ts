@@ -23,21 +23,16 @@ function disposeOwnedModel(root:THREE.Object3D){
  root.traverse(o=>{if(!(o instanceof THREE.Mesh))return;geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m)})
  geometries.forEach(g=>g.dispose());materials.forEach(m=>{for(const value of Object.values(m))if(value instanceof THREE.Texture)textures.add(value);m.dispose()});textures.forEach(t=>t.dispose())
 }
-function repeatedWheelGeometry(root:THREE.Group){
- const signatures=new Map<string,THREE.Mesh[]>()
- root.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;if(!b)return;const s=b.getSize(new THREE.Vector3()),radial=Math.min(s.y,s.z),flat=Math.min(s.x,s.y,s.z);if(radial<.45||radial>1.05||flat>.48||Math.max(s.y,s.z)/radial>1.22)return;const signature=[g.attributes.position.count,...[s.x,s.y,s.z].map(n=>Math.round(n*10)/10)].join(':');const group=signatures.get(signature)??[];group.push(o);signatures.set(signature,group)})
- return new Set([...signatures.values()].filter(group=>group.length>=3).flat())
-}
-export function applyPolyforkVisual(v:Vehicle,fallback:THREE.Group,activeVisual:THREE.Group){const id=models[v.id];if(!id||typeof window==='undefined')return()=>{}
+export function applyPolyforkVisual(v:Vehicle,fallback:THREE.Group,activeVisual:THREE.Group,spinners:THREE.Group[],syncWheels:()=>void){const id=models[v.id];if(!id||typeof window==='undefined')return()=>{}
  let current=true
  source(id).then(original=>{
   if(!current)return
-  const root=original.clone(true),textures=new Map<THREE.Texture,THREE.Texture>(),wheels=repeatedWheelGeometry(root);root.traverse(o=>{if(o instanceof THREE.Mesh){const m=o; m.geometry=m.geometry.clone();m.material=Array.isArray(m.material)?m.material.map(x=>cloneAssetMaterial(x,textures)):cloneAssetMaterial(m.material,textures);m.castShadow=true;m.receiveShadow=true}
-   let p:THREE.Object3D|null=o;while(p&&p!==root){if(/wheel|tyre|tire|caliper|rim/i.test(p.name)||o instanceof THREE.Mesh&&wheels.has(o)){o.visible=false;break}p=p.parent}
-  })
-  root.updateMatrixWorld(true);const bounds=new THREE.Box3();root.traverse(o=>{if(o instanceof THREE.Mesh&&o.visible)bounds.expandByObject(o)});if(bounds.isEmpty()){disposeOwnedModel(root);throw Error(`${id} has no visible body geometry`)}
-  const axles = ['fl','fr','rl','rr'].map(side => root.getObjectByName('wheel-'+side)?.getWorldPosition(new THREE.Vector3()))
-  if (!axles.every((p): p is THREE.Vector3 => !!p)) {disposeOwnedModel(root);throw Error(id+' has incomplete axle anchors')}
+  const root=original.clone(true),textures=new Map<THREE.Texture,THREE.Texture>()
+  root.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry=o.geometry.clone();o.material=Array.isArray(o.material)?o.material.map(m=>cloneAssetMaterial(m,textures)):cloneAssetMaterial(o.material,textures);o.castShadow=true;o.receiveShadow=true}})
+  root.updateMatrixWorld(true)
+  const nodes=['fl','fr','rl','rr'].map(side=>root.getObjectByName('wheel-'+side))
+  if(!nodes.every((node):node is THREE.Object3D=>!!node)){disposeOwnedModel(root);throw Error(id+' has incomplete wheel nodes')}
+  const axles=nodes.map(node=>node.getWorldPosition(new THREE.Vector3()))
   const [fl,fr,rl,rr] = axles
   const dimensions = vehicleDimensions(v)
   const track = Math.abs(fl.x-fr.x)
@@ -46,6 +41,21 @@ export function applyPolyforkVisual(v:Vehicle,fallback:THREE.Group,activeVisual:
   const sx = dimensions.halfTrack*2/track, sz = v.wheelbase/length
   const sy = Math.sqrt(sx*sz)
   const center = fl.clone().add(fr).add(rl).add(rr).multiplyScalar(.25)
+  // Normalize each authored tire uniformly about its own axle. Its parent supplies
+  // steering, suspension travel and spin in game space, independently of body scale.
+  const wheelFits=nodes.map((node,i)=>{
+    const bounds=new THREE.Box3().setFromObject(node,true)
+    const radius=(bounds.max.y-bounds.min.y)/2
+    if(!Number.isFinite(radius)||radius<.05){disposeOwnedModel(root);throw Error(id+' has an invalid tire')}
+    const p=axles[i],k=dimensions.radiusWorld/radius
+    const transform=new THREE.Matrix4().makeScale(k,k,k).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(-p.x,-p.y,-p.z)).multiply(node.matrixWorld)
+    return {node,transform,slot:(p.x>center.x?0:2)+(i>=2?1:0)}
+  })
+  for(const {node,transform,slot} of wheelFits){
+    node.matrixAutoUpdate=false;node.matrix.copy(transform);node.name='authored-wheel'
+    spinners[slot].add(node)
+  }
+  syncWheels()
   root.scale.set(sx,sy,sz)
   root.rotation.y=Math.PI
   root.position.set(center.x*sx,dimensions.radiusWorld-center.y*sy-(v.rideHeight??0),center.z*sz)
