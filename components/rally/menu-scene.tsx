@@ -30,10 +30,9 @@ export function MenuScene({vehicle,appearance,color,high,reducedMotion,paused}:{
     const fill=new THREE.DirectionalLight('#b8cedd',1.1);fill.position.copy(position).add(new THREE.Vector3(10,8,4));fill.target.position.copy(position);scene.add(fill,fill.target)
     let frame=0,last=0,time=0,drawn=false,distance=10,heroScale=1
     const center=position.clone(),size=new THREE.Vector3(2,2,4.5)
-    const frameVehicle=()=>{distance=presentationDistance(size,camera.aspect,camera.fov,.19);heroScale=Math.max(.85,size.z/4.5)}
-    let imported:THREE.Object3D|undefined,lastVisible=false
+    const frameVehicle=()=>{distance=presentationDistance(size,camera.aspect<1?camera.aspect:camera.aspect*.65,camera.fov,.19);heroScale=Math.max(.85,size.z/4.5)}
     let model:ReturnType<typeof buildCar>|undefined
-    replace.current=(v,c,a)=>{drawn=false;if(model){model.car.removeFromParent();disposeObject(model.car)}model=buildCar(v,c,false,a);imported=model.car.getObjectByName(`active-polyfork-visual:${v.id}`);lastVisible=false;model.car.position.copy(position);scene.add(model.car);const bounds=vehicleBounds(model);center.copy(bounds.center);size.copy(bounds.size);frameVehicle();renderer.shadowMap.needsUpdate=true;renderer.domElement.setAttribute('aria-label',`${v.name} in a live mountain rally scene`)}
+    replace.current=(v,c,a)=>{drawn=false;if(model){model.car.removeFromParent();disposeObject(model.car)}model=buildCar(v,c,false,a);model.car.position.copy(position);scene.add(model.car);const bounds=vehicleBounds(model);center.copy(bounds.center);size.copy(bounds.size);frameVehicle();renderer.shadowMap.needsUpdate=true;renderer.domElement.setAttribute('aria-label',`${v.name} in a live mountain rally scene`)}
     replace.current(selection.current.vehicle,selection.current.color,selection.current.appearance)
     const resize=()=>{drawn=false;const w=host.clientWidth,h=host.clientHeight;renderer.setSize(Math.max(1,w),Math.max(1,h));camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();frameVehicle()}
     const observer=new ResizeObserver(resize);observer.observe(host);resize()
@@ -42,11 +41,10 @@ export function MenuScene({vehicle,appearance,color,high,reducedMotion,paused}:{
       if(document.hidden||flags.current.paused){last=now;return}
       if(now-last<1000/30)return
       const dt=Math.min(.05,(now-(last||now))/1000);last=now
-      if(imported&&imported.visible!==lastVisible){drawn=false;lastVisible=imported.visible;renderer.shadowMap.needsUpdate=true}
       if(!flags.current.reducedMotion)time+=dt
-      const drift=flags.current.reducedMotion?0:Math.sin(time*.14)*.035,angle=.83+drift
+      const drift=flags.current.reducedMotion?0:Math.sin(time*.14)*.035,portrait=camera.aspect<1,angle=.69+drift
       camera.position.set(center.x+Math.sin(angle)*distance,center.y+Math.sin(.19)*distance,center.z-Math.cos(angle)*distance)
-      camera.lookAt(center.x,center.y+.12*heroScale,center.z)
+      camera.lookAt(center.x+(portrait?.25:1.6)*heroScale,center.y,center.z+(portrait?.2:1.3)*heroScale)
       world.update(position.x,position.y,position.z,flags.current.reducedMotion?0:dt,0)
       if(!flags.current.reducedMotion||!drawn){renderer.render(scene,camera);drawn=true}
     }

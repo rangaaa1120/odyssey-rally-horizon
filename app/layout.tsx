@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import './globals.css'
-import './rally-interface.css'
 
 const geist = localFont({ src: './fonts/Geist-latin-variable.woff2', weight: '100 900', variable: '--font-geist', display: 'swap' })
 const display = localFont({

@@ -5,7 +5,7 @@ fs.mkdirSync(report,{recursive:true})
 app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'odyssey-export-check-')))
 app.commandLine.appendSwitch('disable-background-timer-throttling');app.commandLine.appendSwitch('disable-renderer-backgrounding')
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],missing=[];let server,win
-const timeout=setTimeout(()=>{console.error('Production UI timeout');app.exit(2)},(process.env.ODYSSEY_TEST_ROSTER||process.env.ODYSSEY_UI_REVIEW)?900000:120000)
+const timeout=setTimeout(()=>{console.error('Production UI timeout');app.exit(2)},process.env.ODYSSEY_TEST_ROSTER?900000:120000)
 app.whenReady().then(async()=>{
  try{
   server=http.createServer((req,res)=>{
@@ -30,7 +30,6 @@ app.whenReady().then(async()=>{
     await button(label);await wait(`!!document.querySelector(${JSON.stringify(selector)})`,label);await click('[aria-label="Close panel"]')
   }
   await button('MULTIPLAYER');await wait("!!document.querySelector('.lan-panel')",'LAN menu');await button('BACK TO MENU')
-  if(process.env.ODYSSEY_UI_REVIEW)await require('./review-interface.cjs')({win,js,wait,button,click,shot,delay})
   const rosterResults=[]
   if(process.env.ODYSSEY_TEST_ROSTER){
     const ids=['spec-01','swift-02','rover-03','apex-04','falcon-rs4','vortex-xr','strada-hf','auron-qr','raven-911r','kairo-gt','titan-grx','raptor-gt','atlas-x4','terra-4x','ridgeback-x','overland-80']
