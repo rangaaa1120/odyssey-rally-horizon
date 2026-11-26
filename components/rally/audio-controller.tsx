@@ -83,5 +83,5 @@ export function useAudioController(settings:RallySettings,ready:boolean,scene:Sc
 
 export function AudioFeedback({status,hidden}:{status:Status;hidden:boolean}){
   if(hidden||status==='running')return null
-  return <p role="status" aria-live="polite" style={{position:'fixed',left:'50%',bottom:'max(10px, env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:1000,margin:0,padding:'7px 12px',maxWidth:'90vw',width:'max-content',border:'1px solid #b7c1a85c',borderRadius:4,background:'#142124eb',color:'#e4dfc5',fontSize:11,lineHeight:1.5,textAlign:'center',pointerEvents:'none'}}>{status==='unavailable'?'Audio is unavailable in this browser.':status==='suspended'?'Tap or press a key to resume audio.':'Tap or press a key to enable audio.'}</p>
+  return <p className="audio-feedback" role="status" aria-live="polite" style={{position:'fixed',left:'50%',bottom:'max(10px, env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:1000,margin:0,padding:'7px 12px',maxWidth:'90vw',width:'max-content',border:'1px solid #b7c1a85c',borderRadius:4,background:'#142124eb',color:'#e4dfc5',fontSize:11,lineHeight:1.5,textAlign:'center',pointerEvents:'none'}}>{status==='unavailable'?'Audio is unavailable in this browser.':status==='suspended'?'Tap or press a key to resume audio.':'Tap or press a key to enable audio.'}</p>
 }
