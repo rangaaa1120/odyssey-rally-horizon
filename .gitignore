@@ -62,3 +62,9 @@ version
 export-save.json
 pnpm-lock.yaml
 pnpm-workspace.yaml
+
+# Local repository backup and extracted desktop runtimes
+.git-before-lfs/
+ODYSSEY_Windows_before_ui_rollback_c0507b5/
+Odyssey-Rally-Horizon-Windows-x64/
+
