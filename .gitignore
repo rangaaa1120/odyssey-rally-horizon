@@ -1,16 +1,64 @@
-# v0 sandbox internal files
+# Dependencies and caches
+node_modules/
+.next/
+out/
+.cache/
+*.tsbuildinfo
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+
+# Machine settings and credentials
+.env
+.env.*
+!.env.example
+android/local.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+
+# Release packages and local backups
+*.apk
+*.exe
+*.zip
+*.7z
+dist-windows*/
+ODYSSEY_Submission_Windows/
+ODYSSEY_Final_Production_Windows/
+ODYSSEY_RALLY_HORIZON_PORTABLE/
+android-public-before-*/
+backup-*/
+release-backup-*/
+content-checks/
+*-checks/
+*.log
+.DS_Store
+Thumbs.db
+
+# Keep original project ignores
 __v0_runtime_loader.js
 __v0_devtools.tsx
 __v0_jsx-dev-runtime.ts
 .snowflake/
 .v0-trash/
-.vercel/
-
-# Environment variables
-.env*.local
-
-# Common ignores
-node_modules
-.next/
-android/local.properties
-.DS_Store
+.vercel/# Inspection downloads and unpacked runtimes
+asset-sources/
+*.pak
+*.dll
+*.pdf
+*-before-*/
+*-backup-*/
+locales/
+resources/
+chrome_*.pak
+snapshot_blob.bin
+v8_context_snapshot.bin
+vk_swiftshader_icd.json
+version
+export-save.json
+pnpm-lock.yaml
+pnpm-workspace.yaml

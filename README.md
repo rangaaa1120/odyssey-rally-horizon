@@ -1,7 +1,17 @@
 # ODYSSEY: RALLY HORIZON
 
-ODYSSEY is a stylized, low-poly rally driving game built with Next.js, React, Three.js, and TypeScript. The project includes a browser build, a Windows Electron package, and an Android Capacitor app. Its car roster, rally stages, and open-world routes are part of the source project; the Windows and Android builds are not substitutes for this source.
+A stylized 3D rally racing game by **REXYS STUDIO**, built with Three.js, React, TypeScript, and Next.js. Drive a 16-car roster across rally stages and open-world roads with changing weather, day and night settings, garage selection, saved progress, and LAN play. The same game source supports browser, Windows Electron, and Android Capacitor builds.
 
+## Controls
+
+| Action | Keyboard | Android |
+| --- | --- | --- |
+| Steer | A / D or Left / Right | On-screen steering controls |
+| Accelerate | W or Up | Accelerator |
+| Brake / reverse | S or Down | Brake / reverse |
+| Handbrake | Space | Handbrake |
+| Camera | C | Camera button |
+| Pause | Escape | Pause button |
 ## Requirements
 
 - Windows 10 or 11 for the Windows and Android build scripts.
@@ -9,7 +19,7 @@ ODYSSEY is a stylized, low-poly rally driving game built with Next.js, React, Th
 - JDK 17 for Android.
 - Android Studio with Android SDK Platform 36 and Android Build Tools installed.
 - PowerShell 5.1 or later for Windows packaging.
-- The bundled Electron 44.4.5 runtime archive at `tools/electron-v44.4.5-win32-x64.zip` for Windows packaging.
+- Electron 44.4.5 runtime archive placed at `tools/electron-v44.4.5-win32-x64.zip` for Windows packaging. Download the Windows x64 release from Electron before packaging.
 
 The first dependency install and first Android build need network access to fetch locked npm and Gradle/Maven dependencies. Driving, stages, weather, fonts, models, textures, and audio use local project assets after installation. The static exporter uses one build worker for reliable Windows file output; this does not affect runtime performance.
 
@@ -69,7 +79,7 @@ Other `scripts/verify-*.ts` files cover rally stages, AI, garage models, graphic
 - `asset-sources/` — retained source/credit information for imported local assets.
 - `android/` — Capacitor and native Android project. Per-computer `android/local.properties` is intentionally not portable.
 - `electron/` — Windows desktop application entry point.
-- `tools/` — bundled Electron runtime needed by the Windows packager.
+- `tools/` — place the Electron runtime archive here for Windows packaging.
 - `scripts/` — build and verification scripts.
 - `package.json` / `package-lock.json` — npm manifest and authoritative reproducible lockfile. The older pnpm files are retained for source history; project build scripts use npm.
 
